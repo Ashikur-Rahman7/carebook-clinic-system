@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment | CareBook Clinic{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <div class="card">
+        <h2>Book Appointment</h2>
+        <form method="POST" action="{{ url_for('book_page') }}">
+            <label>Doctor</label>
+            <select id="doctor-select" name="doctor_id" onchange="loadSlots()" required>
+                {% for d in doctors %}
+                <option value="{{ d.id }}">{{ d.name }} — {{ d.specialty }} ({{ d.room }})</option>
+                {% endfor %}
+            </select>
+
+            <label>Date</label>
+            <input id="date-input" type="date" name="visit_date" value="2026-12-10" onchange="loadSlots()" required>
+
+            <label>Available Time Slots</label>
+            <input type="hidden" id="time-input" name="visit_time" value="{{ slots[1] if slots|length > 1 else slots[0] }}">
+            <div id="slot-grid" class="slot-grid">
+                {% for s in slots %}
+                <button type="button" class="slot-chip {{ 'selected' if loop.index == 2 else '' }}" onclick="pickSlot('{{ s }}', this)">
+                    {{ s }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <label>Visit Type</label>
+            <select id="visit-type" name="visit_type" onchange="updateFeePreview()">
+                <option value="Standard">Standard Visit (500 BDT)</option>
+                <option value="FollowUp">Follow-Up Visit (300 BDT)</option>
+                <option value="Emergency">Emergency Visit (1000 BDT)</option>
+            </select>
+
+            <label>Discount</label>
+            <select id="discount-type" name="discount_type" onchange="updateFeePreview()">
+                <option value="None">No Discount (0%)</option>
+                <option value="Student">Student Discount (20% off)</option>
+                <option value="Senior">Senior Citizen (30% off)</option>
+            </select>
+
+            <label>Reason for Visit (Optional)</label>
+            <input type="text" name="reason" placeholder="e.g. Routine checkup, fever, skin rash">
+
+            <div class="fee-box">
+                <div class="fee-row"><span>Consultation Fee</span><span id="fee-base">500 BDT</span></div>
+                <div class="fee-row"><span>Discount Applied</span><span id="fee-disc">0%</span></div>
+                <div class="fee-row fee-total"><span>Total Payable</span><span id="fee-total">500 BDT</span></div>
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%;">Confirm &amp; Pay</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Find a Doctor</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;">
+            <input id="doc-search" type="text" placeholder="Search doctor name..." oninput="filterDoctors()">
+            <select id="spec-filter" onchange="filterDoctors()">
+                <option value="ALL">All Specialties</option>
+                {% for sp in specialties %}
+                <option value="{{ sp }}">{{ sp }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <table>
+            <thead><tr><th>Doctor</th><th>Specialty</th><th>Room</th><th></th></tr></thead>
+            <tbody id="doc-table-body">
+                {% for d in doctors %}
+                <tr data-name="{{ d.name|lower }}" data-spec="{{ d.specialty }}">
+                    <td><strong>{{ d.name }}</strong></td>
+                    <td>{{ d.specialty }}</td>
+                    <td>{{ d.room }}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline" onclick="selectDoctor({{ d.id }})">Select</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+var VISIT_FEES = { Standard: 500, FollowUp: 300, Emergency: 1000 };
+var DISCOUNTS = { None: 0, Student: 0.20, Senior: 0.30 };
+
+function updateFeePreview() {
+    var v = document.getElementById("visit-type").value;
+    var d = document.getElementById("discount-type").value;
+    var base = VISIT_FEES[v] || 500;
+    var rate = DISCOUNTS[d] || 0;
+    var total = Math.round(base * (1 - rate));
+    document.getElementById("fee-base").textContent = base + " BDT";
+    document.getElementById("fee-disc").textContent = Math.round(rate * 100) + "%";
+    document.getElementById("fee-total").textContent = total + " BDT";
+}
+
+function pickSlot(timeStr, btn) {
+    document.getElementById("time-input").value = timeStr;
+    document.querySelectorAll("#slot-grid .slot-chip").forEach(function(el) {
+        el.classList.remove("selected");
+    });
+    if (btn) btn.classList.add("selected");
+}
+
+async function loadSlots() {
+    var docId = document.getElementById("doctor-select").value;
+    var dateVal = document.getElementById("date-input").value;
+    if (!docId || !dateVal) return;
+
+    try {
+        var res = await fetch("/api/availability?doctor_id=" + docId + "&date=" + encodeURIComponent(dateVal));
+        var data = await res.json();
+        if (!data.slots) return;
+        var grid = document.getElementById("slot-grid");
+        var currentVal = document.getElementById("time-input").value;
+        var firstFree = null;
+        grid.innerHTML = "";
+        data.slots.forEach(function(s) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = s.time;
+            if (!s.available) {
+                btn.className = "slot-chip taken";
+                btn.disabled = true;
+                btn.title = "Already booked";
+            } else {
+                if (!firstFree) firstFree = s.time;
+                btn.className = "slot-chip" + (s.time === currentVal ? " selected" : "");
+                btn.onclick = function() { pickSlot(s.time, btn); };
+            }
+            grid.appendChild(btn);
+        });
+        var stillValid = data.slots.some(function(s) { return s.available && s.time === currentVal; });
+        if (!stillValid && firstFree) {
+            var firstBtn = Array.from(grid.children).find(function(b) { return b.textContent === firstFree; });
+            pickSlot(firstFree, firstBtn);
+        }
+    } catch (e) {}
+}
+
+function selectDoctor(docId) {
+    document.getElementById("doctor-select").value = String(docId);
+    loadSlots();
+}
+
+function filterDoctors() {
+    var q = document.getElementById("doc-search").value.trim().toLowerCase();
+    var sp = document.getElementById("spec-filter").value;
+    document.querySelectorAll("#doc-table-body tr").forEach(function(row) {
+        var matchName = row.getAttribute("data-name").includes(q);
+        var matchSpec = (sp === "ALL") || (row.getAttribute("data-spec") === sp);
+        row.style.display = (matchName && matchSpec) ? "" : "none";
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    updateFeePreview();
+    loadSlots();
+});
+</script>
+{% endblock %}

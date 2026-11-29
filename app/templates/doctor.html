@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Doctor Portal | CareBook Clinic{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-box">
+        <div class="stat-label">Assigned Visits</div>
+        <div class="stat-value">{{ stats.total }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Upcoming Queue</div>
+        <div class="stat-value">{{ stats.booked }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Completed Visits</div>
+        <div class="stat-value">{{ stats.completed }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Consultation Revenue</div>
+        <div class="stat-value">{{ "%.0f"|format(stats.revenue) }} BDT</div>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.9rem;">
+        <h2>My Patient Queue</h2>
+        <div class="filter-tabs" style="margin: 0;">
+            <button type="button" class="tab-pill active" onclick="filterQueue('ALL', this)">All</button>
+            <button type="button" class="tab-pill" onclick="filterQueue('BOOKED', this)">Upcoming</button>
+            <button type="button" class="tab-pill" onclick="filterQueue('COMPLETED', this)">Completed</button>
+        </div>
+    </div>
+
+    {% if appointments %}
+    <table>
+        <thead>
+            <tr>
+                <th>Patient</th>
+                <th>Schedule</th>
+                <th>Reason &amp; Notes</th>
+                <th>Fee</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="doc-queue-body">
+            {% for a in appointments %}
+            <tr data-status="{{ a.status }}">
+                <td><strong>{{ a.patient_name }}</strong><br><span class="muted">{{ a.patient_phone }}</span></td>
+                <td>{{ a.visit_date }}<br><span class="muted">{{ a.visit_time }} &middot; {{ a.visit_type }}</span></td>
+                <td>
+                    {% if a.reason %}<span>{{ a.reason }}</span>{% else %}<span class="muted">No symptoms noted</span>{% endif %}
+                    {% if a.doctor_notes %}<br><span style="color:#047857; font-size:0.84rem;"><strong>Note:</strong> {{ a.doctor_notes }}</span>{% endif %}
+                </td>
+                <td>{{ "%.0f"|format(a.final_amount) }} BDT</td>
+                <td><span class="badge badge-{{ a.status|lower }}">{{ a.status }}</span></td>
+                <td>
+                    {% if a.status == 'BOOKED' %}
+                    <form method="POST" action="{{ url_for('doctor_panel') }}" style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap; margin-bottom:0.35rem;">
+                        <input type="hidden" name="action" value="complete">
+                        <input type="hidden" name="appt_id" value="{{ a.id }}">
+                        <input type="text" name="doctor_notes" placeholder="Diagnosis / Rx note" style="margin:0; width:150px; padding:0.3rem 0.5rem; font-size:0.8rem;">
+                        <button type="submit" class="btn btn-sm btn-success">Complete</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('cancel_appointment', appt_id=a.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+                    </form>
+                    {% endif %}
+                    <a class="btn btn-sm btn-outline" href="{{ url_for('appointment_receipt', appt_id=a.id) }}">Slip</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No patient appointments booked with you yet.</p>
+    {% endif %}
+</div>
+
+<div class="card" style="max-width: 520px;">
+    <h2>Doctor Profile</h2>
+    {% if doctor %}
+    <p class="muted">Email: <code>{{ user.email }}</code></p>
+    <form method="POST" action="{{ url_for('doctor_panel') }}">
+        <input type="hidden" name="action" value="update_doctor">
+        <label>Full Name</label>
+        <input type="text" name="name" value="{{ doctor.name }}" required>
+        <label>Phone</label>
+        <input type="text" name="phone" value="{{ user.phone }}">
+        <label>Specialty</label>
+        <input type="text" name="specialty" value="{{ doctor.specialty }}" required>
+        <label>Room</label>
+        <input type="text" name="room" value="{{ doctor.room }}" required>
+        <button type="submit" class="btn btn-outline">Save Doctor Profile</button>
+    </form>
+    {% endif %}
+</div>
+
+<script>
+function filterQueue(status, btn) {
+    document.querySelectorAll(".filter-tabs .tab-pill").forEach(function(el) { el.classList.remove("active"); });
+    btn.classList.add("active");
+    document.querySelectorAll("#doc-queue-body tr").forEach(function(row) {
+        row.style.display = (status === "ALL" || row.getAttribute("data-status") === status) ? "" : "none";
+    });
+}
+</script>
+{% endblock %}

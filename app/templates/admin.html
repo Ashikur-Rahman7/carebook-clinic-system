@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel | CareBook Clinic{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-box">
+        <div class="stat-label">Registered Patients</div>
+        <div class="stat-value">{{ patient_count }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Active Doctors</div>
+        <div class="stat-value">{{ doctors|length }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Total Appointments</div>
+        <div class="stat-value">{{ appointments|length }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value">{{ "%.0f"|format(total_revenue) }} BDT</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <h2>Add New Doctor</h2>
+        <form method="POST" action="{{ url_for('admin_panel') }}">
+            <input type="hidden" name="action" value="add_doctor">
+            <label>Doctor Name</label>
+            <input type="text" name="name" placeholder="Dr. Kamal Uddin" required>
+            <label>Doctor Email (for login)</label>
+            <input type="email" name="email" placeholder="kamal@clinic.com" required>
+            <label>Initial Password</label>
+            <input type="password" name="password" value="pass123" required>
+            <label>Specialty</label>
+            <input type="text" name="specialty" placeholder="Orthopedics" required>
+            <label>Room</label>
+            <input type="text" name="room" placeholder="Room 302" required>
+            <button type="submit" class="btn btn-success">Add Doctor</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+            <h2 style="margin: 0;">Doctors Directory</h2>
+            <a href="{{ url_for('admin_export_csv') }}" class="btn btn-sm btn-outline">Export Appointments CSV</a>
+        </div>
+        <table>
+            <thead><tr><th>Name</th><th>Specialty</th><th>Room</th></tr></thead>
+            <tbody>
+                {% for d in doctors %}
+                <tr><td><strong>{{ d.name }}</strong></td><td>{{ d.specialty }}</td><td>{{ d.room }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.75rem;">
+        <h2 style="margin: 0;">All Patient Appointments</h2>
+        <input id="admin-appt-search" type="text" placeholder="Search patient or doctor..." oninput="filterTable('admin-appt-search', 'admin-appt-body')" style="width: 240px; margin: 0;">
+    </div>
+    {% if appointments %}
+    <table>
+        <thead>
+            <tr><th>Patient</th><th>Doctor</th><th>Slot</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody id="admin-appt-body">
+            {% for a in appointments %}
+            <tr>
+                <td>{{ a.patient_name }}<br><span class="muted">{{ a.phone }}</span></td>
+                <td>{{ a.doctor_name }}<br><span class="muted">{{ a.specialty }}</span></td>
+                <td>{{ a.visit_date }} {{ a.visit_time }}</td>
+                <td>{{ "%.0f"|format(a.final_amount) }} BDT</td>
+                <td><span class="badge badge-{{ a.status|lower }}">{{ a.status }}</span></td>
+                <td>
+                    {% if a.status == 'BOOKED' %}
+                    <form method="POST" action="{{ url_for('admin_panel') }}" style="display:inline;">
+                        <input type="hidden" name="action" value="complete">
+                        <input type="hidden" name="appt_id" value="{{ a.id }}">
+                        <button type="submit" class="btn btn-sm btn-success">Mark Completed</button>
+                    </form>
+                    {% endif %}
+                    <a class="btn btn-sm btn-outline" href="{{ url_for('appointment_receipt', appt_id=a.id) }}">Receipt</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No appointments booked yet.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.75rem;">
+        <h2 style="margin: 0;">Registered Users</h2>
+        <input id="admin-user-search" type="text" placeholder="Filter users..." oninput="filterTable('admin-user-search', 'admin-user-body')" style="width: 240px; margin: 0;">
+    </div>
+    <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th></tr></thead>
+        <tbody id="admin-user-body">
+            {% for u in users %}
+            <tr><td>{{ u.id }}</td><td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.phone }}</td><td>{{ u.role }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+function filterTable(inputId, tbodyId) {
+    var q = document.getElementById(inputId).value.trim().toLowerCase();
+    document.querySelectorAll("#" + tbodyId + " tr").forEach(function(row) {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+}
+</script>
+{% endblock %}

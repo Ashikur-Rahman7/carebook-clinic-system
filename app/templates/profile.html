@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}My Profile | CareBook Clinic{% endblock %}
+
+{% block content %}
+<div style="max-width: 520px; margin: 0 auto;">
+    <div class="card">
+        <h2>My Profile</h2>
+        <p class="muted">Email: <code>{{ user.email }}</code> &middot; Role: <strong>{{ user.role|title }}</strong></p>
+        <form method="POST" action="{{ url_for('profile_page') }}">
+            <label>Full Name</label>
+            <input type="text" name="name" value="{{ user.name }}" required>
+            <label>Phone Number</label>
+            <input type="text" name="phone" value="{{ user.phone }}">
+            <button type="submit" class="btn">Save Profile</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

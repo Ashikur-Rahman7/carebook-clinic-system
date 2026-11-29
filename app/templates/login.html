@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Welcome | CareBook Clinic{% endblock %}
+
+{% block content %}
+<div class="auth-center">
+    <div class="auth-card">
+        <div class="auth-card-header">
+            <span class="hero-pill">CareBook Clinic Portal</span>
+            <h1>Healthcare scheduling made simple.</h1>
+            <p>Book specialist visits, avoid slot conflicts, and manage appointments in one place.</p>
+        </div>
+
+        <div class="auth-card-body">
+            <div class="step-label">Step 1 &middot; Do you want to Sign In or Sign Up?</div>
+            <div class="choice-grid">
+                <button type="button" id="btn-mode-signin" class="choice-card" onclick="chooseMode('signin')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
+                    </svg>
+                    Sign In
+                    <small>Existing account</small>
+                </button>
+                <button type="button" id="btn-mode-signup" class="choice-card" onclick="chooseMode('signup')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+                    </svg>
+                    Sign Up
+                    <small>Create new account</small>
+                </button>
+            </div>
+
+            <!-- Step 2: Select Patient or Doctor -->
+            <div id="step-role" style="display: none;">
+                <div class="step-label">Step 2 &middot; Select Patient or Doctor</div>
+                <div class="choice-grid">
+                    <button type="button" id="btn-role-patient" class="choice-card" onclick="chooseRole('patient')">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        Patient
+                        <small>Book &amp; view visits</small>
+                    </button>
+                    <button type="button" id="btn-role-doctor" class="choice-card" onclick="chooseRole('doctor')">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>
+                        </svg>
+                        Doctor
+                        <small>Manage patients</small>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3A: Sign In Form -->
+            <div id="form-signin" class="form-divider" style="display: none;">
+                <div class="step-label">Step 3 &middot; Enter Credentials</div>
+                <h3 id="signin-heading" style="margin-bottom: 0.85rem;">Sign In</h3>
+                <form method="POST" action="{{ url_for('login') }}">
+                    <label>Email Address</label>
+                    <input type="email" name="email" placeholder="you@example.com" required>
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="Enter your password" required>
+                    <button type="submit" class="btn" style="width: 100%;">Sign In</button>
+                </form>
+
+                <div style="margin-top: 0.9rem; text-align: center;">
+                    <form id="demo-patient-form" method="POST" action="{{ url_for('demo_login', role='patient') }}" style="display: none;">
+                        <button type="submit" class="btn btn-outline btn-sm">Quick Demo Sign In (Patient)</button>
+                    </form>
+                    <form id="demo-doctor-form" method="POST" action="{{ url_for('demo_login', role='doctor') }}" style="display: none;">
+                        <button type="submit" class="btn btn-outline btn-sm">Quick Demo Sign In (Doctor)</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Step 3B: Sign Up Form -->
+            <div id="form-signup" class="form-divider" style="display: none;">
+                <div class="step-label">Step 3 &middot; Account Details</div>
+                <h3 id="signup-heading" style="margin-bottom: 0.85rem;">Sign Up</h3>
+                <form method="POST" action="{{ url_for('register') }}">
+                    <input type="hidden" name="role" id="signup-role-input" value="patient">
+
+                    <label>Full Name</label>
+                    <input type="text" name="name" placeholder="Your full name" required>
+
+                    <label>Email Address</label>
+                    <input type="email" name="email" placeholder="you@example.com" required>
+
+                    <label>Phone Number</label>
+                    <input type="text" name="phone" placeholder="017XX-XXXXXX">
+
+                    <div id="doctor-extra-fields" style="display: none;">
+                        <label>Medical Specialty</label>
+                        <input type="text" name="specialty" placeholder="e.g. Cardiology">
+                        <label>Consultation Room</label>
+                        <input type="text" name="room" placeholder="e.g. Room 205">
+                    </div>
+
+                    <label>Password (min 4 chars)</label>
+                    <input type="password" name="password" minlength="4" placeholder="Choose a password" required>
+                    <button type="submit" class="btn btn-success" style="width: 100%;">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+var selectedMode = null;
+var selectedRole = null;
+
+function setActiveCard(activeId, otherId) {
+    document.getElementById(activeId).classList.add("active");
+    document.getElementById(otherId).classList.remove("active");
+}
+
+function chooseMode(mode) {
+    selectedMode = mode;
+    setActiveCard(
+        mode === "signin" ? "btn-mode-signin" : "btn-mode-signup",
+        mode === "signin" ? "btn-mode-signup" : "btn-mode-signin"
+    );
+    document.getElementById("step-role").style.display = "block";
+    renderForm();
+}
+
+function chooseRole(role) {
+    selectedRole = role;
+    setActiveCard(
+        role === "patient" ? "btn-role-patient" : "btn-role-doctor",
+        role === "patient" ? "btn-role-doctor" : "btn-role-patient"
+    );
+    renderForm();
+}
+
+function renderForm() {
+    var signInBox = document.getElementById("form-signin");
+    var signUpBox = document.getElementById("form-signup");
+    signInBox.style.display = "none";
+    signUpBox.style.display = "none";
+
+    if (!selectedMode || !selectedRole) return;
+
+    var roleLabel = selectedRole === "doctor" ? "Doctor" : "Patient";
+
+    if (selectedMode === "signin") {
+        document.getElementById("signin-heading").textContent = "Sign In as " + roleLabel;
+        document.getElementById("demo-patient-form").style.display = selectedRole === "patient" ? "inline-block" : "none";
+        document.getElementById("demo-doctor-form").style.display = selectedRole === "doctor" ? "inline-block" : "none";
+        signInBox.style.display = "block";
+    } else {
+        document.getElementById("signup-heading").textContent = "Create " + roleLabel + " Account";
+        document.getElementById("signup-role-input").value = selectedRole;
+        document.getElementById("doctor-extra-fields").style.display = selectedRole === "doctor" ? "block" : "none";
+        signUpBox.style.display = "block";
+    }
+}
+</script>
+{% endblock %}

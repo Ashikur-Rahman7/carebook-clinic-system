@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}My Appointments | CareBook Clinic{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-box">
+        <div class="stat-label">Total Appointments</div>
+        <div class="stat-value">{{ stats.total }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Upcoming Visits</div>
+        <div class="stat-value">{{ stats.booked }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Completed Visits</div>
+        <div class="stat-value">{{ stats.completed }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Total Spent</div>
+        <div class="stat-value">{{ "%.0f"|format(stats.total_spent) }} BDT</div>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+        <div>
+            <h2 style="margin-bottom: 0.2rem;">My Appointments</h2>
+            <p class="muted" style="margin: 0;">View upcoming visits, doctor consultation notes, and billing receipts.</p>
+        </div>
+        <a href="{{ url_for('book_page') }}" class="btn">+ Book Appointment</a>
+    </div>
+
+    <div class="filter-tabs">
+        <a class="tab-pill {{ 'active' if status_filter == 'ALL' else '' }}" href="{{ url_for('dashboard') }}">All</a>
+        <a class="tab-pill {{ 'active' if status_filter == 'BOOKED' else '' }}" href="{{ url_for('dashboard', status='BOOKED') }}">Upcoming</a>
+        <a class="tab-pill {{ 'active' if status_filter == 'COMPLETED' else '' }}" href="{{ url_for('dashboard', status='COMPLETED') }}">Completed</a>
+        <a class="tab-pill {{ 'active' if status_filter == 'CANCELLED' else '' }}" href="{{ url_for('dashboard', status='CANCELLED') }}">Cancelled</a>
+    </div>
+
+    {% if appointments %}
+    <table>
+        <thead>
+            <tr>
+                <th>Doctor</th>
+                <th>Date &amp; Time</th>
+                <th>Visit &amp; Reason</th>
+                <th>Bill</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in appointments %}
+            <tr>
+                <td><strong>{{ a.doctor_name }}</strong><br><span class="muted">{{ a.room }} &middot; {{ a.specialty }}</span></td>
+                <td>{{ a.visit_date }}<br><span class="muted">{{ a.visit_time }}</span></td>
+                <td>
+                    {{ a.visit_type }}
+                    {% if a.reason %}<br><span class="muted">Reason: {{ a.reason }}</span>{% endif %}
+                    {% if a.doctor_notes %}<br><span style="color:#047857; font-size:0.84rem;"><strong>Doctor Note:</strong> {{ a.doctor_notes }}</span>{% endif %}
+                </td>
+                <td><strong>{{ "%.0f"|format(a.final_amount) }} BDT</strong><br><span class="muted">{{ a.discount_type }}</span></td>
+                <td><span class="badge badge-{{ a.status|lower }}">{{ a.status }}</span></td>
+                <td>
+                    <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                        <a class="btn btn-sm btn-outline" href="{{ url_for('appointment_receipt', appt_id=a.id) }}">Receipt</a>
+                        {% if a.status == 'BOOKED' %}
+                        <form method="POST" action="{{ url_for('cancel_appointment', appt_id=a.id) }}" style="margin:0;">
+                            <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No appointments found for this filter. Click <strong>+ Book Appointment</strong> to schedule a visit.</p>
+    {% endif %}
+</div>
+
+{% if all_appointments %}
+<div class="card">
+    <h3>History</h3>
+    <ul style="padding-left: 1.2rem; margin: 0;">
+        {% for a in all_appointments[:8] %}
+        <li style="margin-bottom: 0.45rem;">
+            {% if a.status == 'COMPLETED' %}
+                Completed visit with <strong>{{ a.doctor_name }}</strong>
+            {% elif a.status == 'CANCELLED' %}
+                Cancelled appointment with <strong>{{ a.doctor_name }}</strong>
+            {% else %}
+                Booked appointment with <strong>{{ a.doctor_name }}</strong>
+            {% endif %}
+            &mdash; {{ a.visit_type }} on {{ a.visit_date }} at {{ a.visit_time }}
+            ({{ "%.0f"|format(a.final_amount) }} BDT)
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+{% endblock %}

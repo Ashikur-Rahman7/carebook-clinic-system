@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Appointment Slip #{{ appt.id }} | CareBook Clinic{% endblock %}
+
+{% block content %}
+<div style="max-width: 620px; margin: 0 auto;">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); padding-bottom: 0.9rem; margin-bottom: 1rem;">
+            <div>
+                <h2 style="margin-bottom: 0.2rem;">CareBook Clinic — Appointment &amp; Billing Slip</h2>
+                <p class="muted" style="margin: 0;">Receipt #CB-{{ "%04d"|format(appt.bill_id) }} &middot; Appointment #{{ appt.id }}</p>
+            </div>
+            <span class="badge badge-{{ appt.status|lower }}">{{ appt.status }}</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+            <div>
+                <p class="muted" style="margin: 0 0 0.2rem;"><strong>Patient Details</strong></p>
+                <p style="margin: 0;"><strong>{{ appt.patient_name }}</strong></p>
+                <p class="muted" style="margin: 0;">Phone: {{ appt.patient_phone or 'N/A' }}</p>
+            </div>
+            <div>
+                <p class="muted" style="margin: 0 0 0.2rem;"><strong>Doctor &amp; Schedule</strong></p>
+                <p style="margin: 0;"><strong>{{ appt.doctor_name }}</strong> ({{ appt.specialty }})</p>
+                <p class="muted" style="margin: 0;">{{ appt.room }} &middot; {{ appt.visit_date }} at {{ appt.visit_time }}</p>
+            </div>
+        </div>
+
+        {% if appt.reason or appt.doctor_notes %}
+        <div class="fee-box" style="background: var(--surface-soft);">
+            {% if appt.reason %}
+            <p style="margin: 0 0 0.35rem;"><strong>Patient Reason:</strong> {{ appt.reason }}</p>
+            {% endif %}
+            {% if appt.doctor_notes %}
+            <p style="margin: 0; color: #047857;"><strong>Doctor Consultation Notes / Rx:</strong> {{ appt.doctor_notes }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="fee-box">
+            <div class="fee-row"><span>Visit Type</span><span>{{ appt.visit_type }}</span></div>
+            <div class="fee-row"><span>Base Consultation Fee</span><span>{{ "%.2f"|format(appt.base_fee) }} BDT</span></div>
+            <div class="fee-row"><span>Discount Category</span><span>{{ appt.discount_type }}</span></div>
+            <div class="fee-row fee-total"><span>Total Paid ({{ appt.payment_status }})</span><span>{{ "%.2f"|format(appt.final_amount) }} BDT</span></div>
+        </div>
+
+        <div class="no-print" style="display: flex; gap: 0.6rem;">
+            <button type="button" class="btn" onclick="window.print()">Print Slip</button>
+            <a class="btn btn-outline" href="{{ url_for('dashboard') }}">Back</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
