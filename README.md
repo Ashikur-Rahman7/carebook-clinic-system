@@ -7,13 +7,6 @@ A clean, beginner-friendly Flask + SQLite web application built for **CSE 3206 �
 2. **Doctor (`doctor`)** — Sign up / sign in on the front page, manage specialty/room, view assigned patient appointments, and mark visits `COMPLETED` or `CANCELLED`.
 3. **Admin (`admin`)** — Add new doctors (with login credentials), view all registered users & appointments, mark appointments `COMPLETED`, and view total clinic revenue.
 
-### Sample Login Accounts
-| Role | Email | Password | Phone |
-| :--- | :--- | :--- | :--- |
-| **Patients (0–9)** | `patient0@gmail.com` … `patient9@gmail.com` | `patient0` … `patient9` | `00000` … `99999` |
-| **Doctors (0–9)** | `doctor0@gmail.com` … `doctor9@gmail.com` | `doctor0` … `doctor9` | `0000` … `9999` |
-| **Admin** | `admin@clinic.com` | `admin123` | `01711-999999` |
-
 ## 5 Functional Modules
 1. **User Authentication & Profile** (`users` table in `clinic.db`)
 2. **Doctor Directory & Slot Conflict Check** (`doctors` table)
