@@ -476,12 +476,6 @@ def create_app(
             headers={"Content-Disposition": "attachment; filename=clinic_appointments.csv"},
         )
 
-    # --- Lightweight OpenAPI 3.0 Spec & JSON Endpoints (New Tool) ---
-    @app.route("/api/doctors", methods=["GET"])
-    def api_doctors():
-        rows = get_db().execute("SELECT id, name, specialty, room FROM doctors ORDER BY id ASC").fetchall()
-        return jsonify({"doctors": [dict(r) for r in rows]})
-
     @app.route("/api/availability", methods=["GET"])
     def api_availability():
         doctor_id = request.args.get("doctor_id", type=int)
@@ -490,33 +484,5 @@ def create_app(
             return jsonify({"error": "doctor_id and date query params are required"}), 400
         slots = facade.get_slot_status(get_db(), doctor_id, visit_date)
         return jsonify({"doctor_id": doctor_id, "date": visit_date, "slots": slots})
-
-    @app.route("/api/summary", methods=["GET"])
-    def api_summary():
-        db = get_db()
-        total_users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-        total_appts = db.execute("SELECT COUNT(*) FROM appointments WHERE status != 'CANCELLED'").fetchone()[0]
-        revenue = db.execute(
-            """
-            SELECT COALESCE(SUM(b.final_amount), 0)
-            FROM bills b JOIN appointments a ON b.appointment_id = a.id
-            WHERE a.status != 'CANCELLED'
-            """
-        ).fetchone()[0]
-        return jsonify({"users": total_users, "active_appointments": total_appts, "total_revenue_bdt": revenue})
-
-    @app.route("/openapi.json", methods=["GET"])
-    def openapi_spec():
-        return jsonify(
-            {
-                "openapi": "3.0.3",
-                "info": {"title": "CareBook Simple Clinic API", "version": "1.1.0"},
-                "paths": {
-                    "/api/doctors": {"get": {"summary": "List available doctors", "responses": {"200": {"description": "OK"}}}},
-                    "/api/availability": {"get": {"summary": "Check time-slot availability for a doctor and date", "responses": {"200": {"description": "OK"}}}},
-                    "/api/summary": {"get": {"summary": "Get clinic user, booking, and revenue summary", "responses": {"200": {"description": "OK"}}}},
-                },
-            }
-        )
 
     return app
