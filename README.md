@@ -9,18 +9,18 @@ A clean, beginner-friendly Flask + SQLite web application built for **CSE 3206 �
 
 ## 5 Functional Modules
 1. **User Authentication & Profile** (`users` table in `clinic.db`)
-2. **Doctor Directory & Slot Conflict Check** (`doctors` table)
-3. **Appointment Booking & Status** (`appointments` table)
+2. **Doctor Directory & Live Slot Conflict Check** (`doctors` table, `/api/availability`)
+3. **Appointment Booking, Receipts & Cancellation** (`appointments` table, `/appointments/<id>/receipt`)
 4. **Fee Calculation & Billing** (`bills` table)
-5. **Email Notifications & Admin Summary** (`EmailService` + `/admin` + `/api/summary`)
+5. **Doctor Queue, Admin Summary & CSV Export** (`EmailService`, `/doctor`, `/admin`, `/admin/export.csv`)
 
 ## 3 Design Patterns Used
 - **Factory Method (Creational)** — `VisitFactory` (`StandardVisit`, `FollowUpVisit`, `EmergencyVisit`) in `app/patterns.py`
 - **Strategy (Behavioral)** — `DiscountStrategy` (`NoDiscount`, `StudentDiscount`, `SeniorDiscount`) in `app/patterns.py`
 - **Facade (Structural)** — `BookingFacade` in `app/services.py`
 
-## New Tool (Self-Directed Learning)
-- **OpenAPI 3.0 Spec** (`/openapi.json`, `/api/doctors`, `/api/summary`) + **GitHub Actions CI** (`.github/workflows/ci.yml`).
+## Version Control & CI Practice
+- **GitHub Pull Requests, Issues & Releases** workflow + **GitHub Actions CI** (`.github/workflows/ci.yml`).
 
 ## Run Locally
 ```powershell

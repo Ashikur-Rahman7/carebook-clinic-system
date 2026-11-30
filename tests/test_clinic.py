@@ -200,10 +200,12 @@ class TestWebRoutes(unittest.TestCase):
         )
         self.assertIn(b"Dr. Kamal", add_doc.data)
 
-    def test_openapi_and_api_endpoints(self) -> None:
-        self.assertEqual(self.client.get("/openapi.json").get_json()["openapi"], "3.0.3")
-        self.assertEqual(self.client.get("/api/doctors").status_code, 200)
-        self.assertEqual(self.client.get("/api/summary").status_code, 200)
+    def test_availability_endpoint(self) -> None:
+        res = self.client.get("/api/availability?doctor_id=1&date=2026-12-20")
+        self.assertEqual(res.status_code, 200)
+        self.assertGreater(len(res.get_json()["slots"]), 0)
+        bad = self.client.get("/api/availability")
+        self.assertEqual(bad.status_code, 400)
 
 
 if __name__ == "__main__":
